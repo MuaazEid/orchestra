@@ -132,6 +132,29 @@ python -m orchestra serve         # browser UI at http://localhost:8765
 python smoke_test.py              # 6-case benchmark with timings
 ```
 
+### Using llama.cpp instead of Ollama
+
+Ollama stays the default. To run on llama.cpp, start `llama-server` (it speaks an
+OpenAI-compatible API) and select the backend with an environment variable:
+
+```bash
+# 1. serve the model (downloads the GGUF from Hugging Face on first run)
+llama-server -hf bartowski/Qwen2.5-7B-Instruct-GGUF:Q4_K_M --jinja -ngl 99 -c 8192 --port 8080
+
+# 2. in another terminal, inside the Orchestra venv
+export ORCHESTRA_LLM_BACKEND=llamacpp
+export ORCHESTRA_LLAMACPP_BASE_URL=http://localhost:8080   # default, optional
+python -m orchestra doctor
+python smoke_test.py
+```
+
+`--jinja` is needed for native tool calling; if the model prints a tool call as
+text instead, Orchestra recovers it the same way as on the Ollama path. Other
+settings: `ORCHESTRA_LLAMACPP_API_KEY` (only if the server runs with `--api-key`).
+`ORCHESTRA_MAIN_MODEL` / `ORCHESTRA_FAST_MODEL` are sent as the `model` field;
+llama-server serves whichever model it loaded, so the defaults work unchanged.
+Drop `-ngl 99` to run on CPU only.
+
 ## Web UI
 
 `python -m orchestra serve` starts a local FastAPI server (same `Orchestra.handle()`
@@ -165,7 +188,7 @@ that fails the build if an external URL ever creeps back in.
 | Path | Role |
 |---|---|
 | `orchestra/core/` | config (env-driven, validated at boot) · typed contracts |
-| `orchestra/llm/` | backend-agnostic adapter · Ollama client · MockLLM |
+| `orchestra/llm/` | backend-agnostic adapter · Ollama and llama.cpp clients · MockLLM |
 | `orchestra/agents/` | tool registry · specialist factory · shared ReAct engine |
 | `orchestra/engine/` | planner · dependency executor · aggregator · pipeline |
 | `orchestra/observability/` | SQLite telemetry + stats reports |
