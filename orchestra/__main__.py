@@ -30,6 +30,19 @@ def cmd_doctor() -> int:
     if settings.llm_backend == "mock":
         print("mock backend — nothing else to check. OK")
         return 0
+    if settings.llm_backend == "llamacpp":
+        url = settings.llamacpp_base_url.rstrip("/")
+        try:
+            with urllib.request.urlopen(f"{url}/v1/models", timeout=5) as r:
+                ids = [m.get("id", "?") for m in _json.load(r).get("data", [])]
+        except Exception as exc:
+            print(f"✗ llama-server unreachable at {url} ({exc})")
+            print("  fix: start it, e.g. `llama-server -hf bartowski/Qwen2.5-7B-Instruct-GGUF:Q4_K_M "
+                  "--jinja -ngl 99 --port 8080` (or set ORCHESTRA_LLAMACPP_BASE_URL)")
+            return 1
+        print(f"✓ llama-server up at {url} — model(s): {', '.join(ids) or 'none reported'}")
+        print("doctor: ALL GOOD — run `python -m orchestra chat`")
+        return 0
     url = settings.ollama_base_url
     try:
         with urllib.request.urlopen(f"{url}/api/tags", timeout=5) as r:

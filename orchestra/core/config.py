@@ -25,8 +25,11 @@ class Settings(BaseSettings):
     )
 
     # ── LLM backend ────────────────────────────────────────────────
-    llm_backend: Literal["ollama", "mock"] = "ollama"
+    llm_backend: Literal["ollama", "llamacpp", "mock"] = "ollama"
     ollama_base_url: str = "http://localhost:11434"
+    # llama.cpp: `llama-server` exposes an OpenAI-compatible API (default :8080)
+    llamacpp_base_url: str = "http://localhost:8080"
+    llamacpp_api_key: str | None = None  # only if llama-server runs with --api-key
 
     # Model tiers — the frugal-architecture core.
     # main: reasoning / planning / generation (proved on target machine)
